@@ -67,6 +67,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":apng-core"))
+            implementation(project(":apng-network-core"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
