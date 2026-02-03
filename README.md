@@ -1,5 +1,7 @@
 # APNG Kotlin Multiplatform Library
 
+[中文版本](./README_zh.md)
+
 A high-performance, modular Kotlin Multiplatform APNG (Animated PNG) parsing and rendering library with support for network loading, caching, and cross-platform resource management.
 
 ## Features
@@ -43,44 +45,7 @@ apng-core/              # Core APNG parsing and rendering (no UI)
 
 ## Quick Start
 
-### Basic Usage
-
-```kotlin
-import io.github.lugf027.apng.compose.ApngImage
-import io.github.lugf027.apng.compose.ApngCompositionSpec
-import io.github.lugf027.apng.compose.rememberApngCompositionSpec
-
-@Composable
-fun MyScreen() {
-    val result = rememberApngCompositionSpec(
-        spec = ApngCompositionSpec.Url("https://example.com/animation.apng")
-    )
-    
-    when (result) {
-        is ApngCompositionLoadResult.Loading -> CircularProgressIndicator()
-        is ApngCompositionLoadResult.Success -> ApngImage(result.composition, "Animation")
-        is ApngCompositionLoadResult.Error -> Text("Failed to load")
-    }
-}
-```
-
-### Different Data Sources
-
-```kotlin
-// From URL (with network loading)
-ApngCompositionSpec.Url("https://example.com/animation.apng")
-
-// From local file
-ApngCompositionSpec.File("/path/to/animation.apng")
-
-// From Compose Resources
-ApngCompositionSpec.Resource("drawable/animation.apng")
-
-// From byte array
-ApngCompositionSpec.Bytes(byteArray)
-```
-
-## Installation
+### Installation
 
 Add to your `build.gradle.kts`:
 
@@ -100,25 +65,156 @@ dependencies {
 }
 ```
 
-## Network Loading
-
-### With Default Settings
+### Basic Usage - Load from Byte Array
 
 ```kotlin
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import io.github.lugf027.apng.compose.ApngImage
+import io.github.lugf027.apng.compose.ApngCompositionSpec
+import io.github.lugf027.apng.compose.rememberApngCompositionSpec
+import io.github.lugf027.apng.compose.ApngCompositionLoadResult
+
 @Composable
-fun LoadFromUrl() {
-    val result = rememberApngCompositionFromUrl(
-        url = "https://example.com/animation.apng"
+fun DisplayApng(apngBytes: ByteArray) {
+    val result = rememberApngCompositionSpec(
+        spec = ApngCompositionSpec.Bytes(apngBytes)
     )
-    // ... handle result
+    
+    when (result) {
+        is ApngCompositionLoadResult.Loading -> {
+            CircularProgressIndicator()
+        }
+        is ApngCompositionLoadResult.Success -> {
+            ApngImage(
+                composition = result.composition,
+                contentDescription = "My APNG",
+                modifier = Modifier.size(200.dp)
+            )
+        }
+        is ApngCompositionLoadResult.Error -> {
+            Text("Error: ${result.exception.message}")
+        }
+    }
 }
 ```
 
-### With Progress Tracking
+### Load from URL (with Network Support)
 
 ```kotlin
 import io.github.lugf027.apng.network.rememberApngCompositionFromUrl
 
+@Composable
+fun DisplayApngFromUrl() {
+    val result = rememberApngCompositionFromUrl(
+        url = "https://example.com/animation.apng"
+    )
+    
+    when (result) {
+        is ApngCompositionResult.Loading -> {
+            // Display progress
+            val progress = result.progress ?: 0f
+            LinearProgressIndicator(progress)
+        }
+        is ApngCompositionResult.Success -> {
+            ApngImage(result.composition, "Loaded from URL")
+        }
+        is ApngCompositionResult.Error -> {
+            Text("Download failed: ${result.exception.message}")
+        }
+    }
+}
+```
+
+### Load from Local File
+
+```kotlin
+import io.github.lugf027.apng.compose.ApngCompositionSpec
+
+@Composable
+fun DisplayApngFromFile(filePath: String) {
+    val result = rememberApngCompositionSpec(
+        spec = ApngCompositionSpec.File(filePath)
+    )
+    // Handle result...
+}
+```
+
+### Load from Compose Resources
+
+```kotlin
+import io.github.lugf027.apng.compose.ApngCompositionSpec
+
+@Composable
+fun DisplayApngFromResources() {
+    val result = rememberApngCompositionSpec(
+        spec = ApngCompositionSpec.Resource("drawable/animation.apng")
+    )
+    // Handle result...
+}
+```
+
+## Data Sources
+
+```kotlin
+// Byte array
+ApngCompositionSpec.Bytes(data)
+
+// Local file
+ApngCompositionSpec.File(path)
+
+// Network URL
+ApngCompositionSpec.Url(url)
+
+// Compose Resources
+ApngCompositionSpec.Resource(resourcePath)
+```
+
+## Network Loading
+
+### Network Configuration
+
+Initialize at app startup:
+
+```kotlin
+import io.github.lugf027.apng.network.initializeApngNetwork
+import android.app.Application
+
+class MyApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // Initialize network module
+        initializeApngNetwork()
+    }
+}
+```
+
+### Custom Configuration
+
+```kotlin
+import io.github.lugf027.apng.network.KtorHttpClient
+import io.github.lugf027.apng.network.DiskApngCacheStrategy
+import io.github.lugf027.apng.network.DefaultHttpClient
+import io.github.lugf027.apng.network.DefaultCacheStrategy
+
+fun setupNetwork() {
+    // Configure HTTP client
+    DefaultHttpClient = KtorHttpClient(
+        maxRetries = 5,              // Maximum retry attempts
+        connectTimeoutMs = 30000,    // Connection timeout
+        requestTimeoutMs = 60000     // Request timeout
+    )
+    
+    // Use default cache (can be customized)
+    // DefaultCacheStrategy = DiskApngCacheStrategy.Instance
+}
+```
+
+### Progress Tracking
+
+```kotlin
 @Composable
 fun LoadWithProgress() {
     val result = rememberApngCompositionFromUrl(
@@ -136,51 +232,89 @@ fun LoadWithProgress() {
 }
 ```
 
-### Custom Configuration
-
-```kotlin
-import io.github.lugf027.apng.network.KtorHttpClient
-import io.github.lugf027.apng.network.DiskApngCacheStrategy
-import io.github.lugf027.apng.network.DefaultHttpClient
-import io.github.lugf027.apng.network.DefaultCacheStrategy
-
-// Configure at app startup
-fun initializeNetwork() {
-    DefaultHttpClient = KtorHttpClient(
-        maxRetries = 5,
-        connectTimeoutMs = 30000,
-        requestTimeoutMs = 60000
-    )
-    
-    DefaultCacheStrategy = DiskApngCacheStrategy.Instance
-}
-```
-
 ## Caching
 
 The library automatically caches downloaded APNG files using LRU (Least Recently Used) strategy:
 
 ```kotlin
 import io.github.lugf027.apng.network.DiskApngCacheStrategy
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 val cache = DiskApngCacheStrategy.Instance
 
 // Check if URL is cached
 val cachedPath = cache.path("https://example.com/animation.apng")
+if (cachedPath != null) {
+    println("Found in cache: $cachedPath")
+}
 
 // Clear all cache
 lifecycleScope.launch {
     cache.clear()
+    println("Cache cleared")
 }
 ```
 
-Default cache location:
+**Default cache locations:**
 - Android: `context.cacheDir/apng-cache`
 - iOS: App Documents directory
 - Desktop: System temp directory
 - Web: Browser IndexedDB (not persisted)
 
-Default cache size: **100 MB**
+**Default cache size:** 100 MB
+
+## Error Handling
+
+```kotlin
+@Composable
+fun HandleErrors() {
+    val result = rememberApngCompositionFromUrl(
+        url = "https://example.com/animation.apng"
+    )
+    
+    when (result) {
+        is ApngCompositionResult.Error -> {
+            when (result.exception) {
+                is HttpException -> {
+                    val statusCode = (result.exception as HttpException).statusCode
+                    Text("HTTP Error: $statusCode")
+                }
+                is java.io.IOException -> {
+                    Text("Network error. Check your connection.")
+                }
+                else -> {
+                    Text("Error: ${result.exception.message}")
+                }
+            }
+        }
+        else -> {}
+    }
+}
+```
+
+## Imperative API (Coroutines)
+
+```kotlin
+import io.github.lugf027.apng.core.ApngLoader
+
+lifecycleScope.launch {
+    try {
+        // Load directly from URL
+        val apngImage = ApngLoader().loadFromUrl(
+            url = "https://example.com/animation.apng",
+            onProgress = { downloaded, total ->
+                println("Progress: $downloaded / $total bytes")
+            }
+        )
+        
+        // Use the loaded image
+        displayImage(apngImage)
+    } catch (e: Exception) {
+        showError(e.message)
+    }
+}
+```
 
 ## Platform Support
 
@@ -196,51 +330,146 @@ Default cache size: **100 MB**
 ## Build and Run
 
 ### Android
+
 ```shell
 ./gradlew :composeApp:assembleDebug
 ```
 
 ### Desktop
+
 ```shell
 ./gradlew :composeApp:run
 ```
 
 ### iOS
+
 Open `iosApp` directory in Xcode and build from there.
 
 ### Web (WASM)
+
 ```shell
 ./gradlew :composeApp:wasmJsBrowserDevelopmentRun
 ```
 
-## Documentation
+## Cache Strategy Interface
 
-For detailed usage examples and API reference, see:
-- [Network Usage Guide](./NETWORK_USAGE_GUIDE.md)
-- [Implementation Details](./IMPLEMENTATION.md)
-- [Quick Start](./QUICK_START.md)
+```kotlin
+interface ApngCacheStrategy {
+    fun path(url: String): Path?
+    suspend fun save(url: String, bytes: ByteArray): Path?
+    suspend fun load(url: String): ByteArray?
+    suspend fun clear()
+}
+```
 
-## Architecture Improvements
+Implement this interface to create a custom cache strategy:
 
-This version includes significant architectural improvements over the initial implementation:
+```kotlin
+class NoCacheStrategy : ApngCacheStrategy {
+    override fun path(url: String) = null
+    override suspend fun save(url: String, bytes: ByteArray) = null
+    override suspend fun load(url: String): ByteArray? = null
+    override suspend fun clear() {}
+}
+```
 
-### 1. Modular Design
+## Load Result Types
+
+```kotlin
+sealed interface ApngCompositionResult {
+    data class Loading(val progress: Float?) : ApngCompositionResult
+    data class Success(val composition: ApngImage) : ApngCompositionResult
+    data class Error(val exception: Exception) : ApngCompositionResult
+}
+```
+
+## Performance Tips
+
+1. **Use Caching**: Downloaded APNG files are automatically cached. Multiple accesses to the same URL won't trigger redundant downloads.
+
+2. **Progress Feedback**: Use progress callbacks to improve user experience:
+   ```kotlin
+   rememberApngCompositionFromUrl(
+       url = url,
+       onProgress = { downloaded, total ->
+           updateProgressBar(downloaded.toFloat() / total)
+       }
+   )
+   ```
+
+3. **Error Handling**: Provide clear error messages instead of silent failures.
+
+4. **Custom Timeouts**: Adjust timeouts based on network conditions:
+   ```kotlin
+   DefaultHttpClient = KtorHttpClient(
+       connectTimeoutMs = 60000,  // Increase for slow networks
+       requestTimeoutMs = 120000
+   )
+   ```
+
+## Frequently Asked Questions
+
+**Q: Is there a file size limit for network loading?**
+
+A: The default cache size is 100MB. Files larger than this won't be cached.
+
+**Q: Does the library support proxies?**
+
+A: Yes, you can configure a custom `HttpClient` implementation to support proxies.
+
+**Q: Can Web platform load local files?**
+
+A: No. Due to browser security restrictions, the Web platform only supports URL loading and byte arrays.
+
+**Q: How do I disable caching?**
+
+A: Implement the `ApngCacheStrategy` interface to return `null` for all cache operations.
+
+## Migration Guide (from older versions)
+
+### Old API
+
+```kotlin
+val state = rememberApngStateFromPath(path)
+when (state) {
+    is ApngLoadState.Success -> ApngImage(state.apngImage, ...)
+}
+```
+
+### New API
+
+```kotlin
+val result = rememberApngCompositionSpec(
+    ApngCompositionSpec.File(path)
+)
+when (result) {
+    is ApngCompositionLoadResult.Success -> ApngImage(result.composition, ...)
+}
+```
+
+## Architecture Highlights
+
+### Modular Design
+
 - Separation of concerns with dedicated modules
 - Core library has no UI dependencies
 - Network loading is optional and pluggable
 
-### 2. Unified Resource Loading
+### Unified Resource Loading
+
 - Abstract `ApngSource` for all data sources
 - Platform-specific implementations via `expect/actual`
 - Consistent error handling across platforms
 
-### 3. Network Loading Infrastructure
+### Network Infrastructure
+
 - Ktor-based HTTP client with automatic retry
 - LRU disk cache with configurable size
 - Progress callbacks for UI updates
 - Extensible cache and HTTP client interfaces
 
-### 4. Cross-Platform Consistency
+### Cross-Platform Consistency
+
 - Identical API across all platforms
 - Platform-specific optimizations where needed
 - Graceful degradation for unsupported features
@@ -251,7 +480,7 @@ MIT License - see LICENSE file for details
 
 ## Contributing
 
-Contributions are welcome! Please read our contributing guidelines before submitting PRs.
+Contributions are welcome! Please read our [contributing guidelines](CONTRIBUTING.md) before submitting PRs.
 
 ## Acknowledgments
 
