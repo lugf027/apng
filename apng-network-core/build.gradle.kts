@@ -71,6 +71,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":apng-logger"))
             implementation(project(":apng-core"))
             implementation(libs.okio)
             implementation(libs.kotlinx.coroutines)
