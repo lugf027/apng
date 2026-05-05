@@ -14,6 +14,9 @@ extensions.configure<KotlinMultiplatformExtension> {
             implementation(libs.coroutines.core)
             implementation(libs.androidx.collection)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
         webMain.dependencies {
             implementation(libs.kotlinx.browser)
         }
